@@ -131,6 +131,20 @@ void Game::attackWithActiveCharacter(
         throw std::logic_error("Invalid attack target.");
     }
 
+    bool registered = false;
+
+    for (const auto& member :
+         players[1 - currentPlayerIndex].getCharacters()) {
+        if (member.get() == &target) {
+            registered = true;
+            break;
+        }
+    }
+
+    if (!registered) {
+        throw std::logic_error("Target is not an opponent.");
+    }
+
     if (!combatSystem->canAttack(
             *activeCharacter, target, *battlefield)) {
         throw std::runtime_error("Attack is not allowed.");
@@ -142,6 +156,42 @@ void Game::attackWithActiveCharacter(
 
     if (!target.isAlive()) {
         battlefield->removeCharacter(target);
+    }
+
+    markActed();
+    endTurn();
+}
+
+void Game::useActiveSpecialAbility(
+    Character* target
+) {
+    if (gameOver || activeCharacter == nullptr ||
+        !activeCharacter->isAlive() || actedThisTurn) {
+        throw std::logic_error("Special ability is not available.");
+    }
+
+    if (target != nullptr) {
+        bool registered = false;
+
+        for (int playerIndex = 0; playerIndex < 2; ++playerIndex) {
+            for (const auto& member :
+                 players[playerIndex].getCharacters()) {
+                if (member.get() == target) {
+                    registered = true;
+                    break;
+                }
+            }
+        }
+
+        if (!registered || !target->isAlive()) {
+            throw std::logic_error("Invalid ability target.");
+        }
+    }
+
+    activeCharacter->useSpecialAbility(*battlefield, target);
+
+    if (target != nullptr && !target->isAlive()) {
+        battlefield->removeCharacter(*target);
     }
 
     markActed();

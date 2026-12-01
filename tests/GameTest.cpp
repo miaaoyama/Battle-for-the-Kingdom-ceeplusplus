@@ -838,6 +838,205 @@ void testPassRequiresSelection() {
     std::cout << "PASS: Pass requires selection\n";
 }
 
+
+void testAbilityWithoutTarget() {
+    Game game;
+    game.getPlayer(0).addCharacter(
+        std::make_unique<Character>(1)
+    );
+    game.getPlayer(1).addCharacter(
+        std::make_unique<Character>(2)
+    );
+
+    Character* actor = game.getPlayer(0).getCharacter(0);
+
+    game.selectCharacter(0);
+    game.useActiveSpecialAbility();
+
+    assert(actor->getSpecialAbilityCalls() == 1);
+    assert(actor->getEndTurnCalls() == 1);
+    assert(game.getTurnNumber() == 2);
+    assert(game.getActiveCharacter() == nullptr);
+
+    std::cout << "PASS: Ability without target\n";
+}
+
+void testAbilityWithTarget() {
+    Game game;
+    game.getPlayer(0).addCharacter(
+        std::make_unique<Character>(1)
+    );
+    game.getPlayer(1).addCharacter(
+        std::make_unique<Character>(2)
+    );
+
+    Character* actor = game.getPlayer(0).getCharacter(0);
+    Character* target = game.getPlayer(1).getCharacter(0);
+
+    game.selectCharacter(0);
+    game.useActiveSpecialAbility(target);
+
+    assert(actor->getSpecialAbilityCalls() == 1);
+    assert(game.getTurnNumber() == 2);
+    assert(game.getBattlefield().getRemovalCalls() == 0);
+
+    std::cout << "PASS: Ability with registered target\n";
+}
+
+void testAbilityRetry() {
+    Game game;
+    game.getPlayer(0).addCharacter(
+        std::make_unique<Character>(1)
+    );
+    game.getPlayer(1).addCharacter(
+        std::make_unique<Character>(2)
+    );
+
+    game.selectCharacter(0);
+    Character* actor = game.getActiveCharacter();
+    actor->setAbilityAllowed(false);
+
+    bool rejected = false;
+    try {
+        game.useActiveSpecialAbility();
+    } catch (const std::runtime_error&) {
+        rejected = true;
+    }
+
+    assert(rejected);
+    assert(!game.hasActed());
+    assert(game.getTurnNumber() == 1);
+    assert(actor->getEndTurnCalls() == 0);
+    assert(actor->getSpecialAbilityCalls() == 0);
+
+    actor->setAbilityAllowed(true);
+    game.useActiveSpecialAbility();
+
+    assert(actor->getSpecialAbilityCalls() == 1);
+    assert(game.getTurnNumber() == 2);
+
+    std::cout << "PASS: Rejected ability allows retry\n";
+}
+
+void testUnregisteredAbilityTarget() {
+    Game game;
+    game.getPlayer(0).addCharacter(
+        std::make_unique<Character>(1)
+    );
+
+    Character outsider(2);
+    game.selectCharacter(0);
+
+    bool rejected = false;
+    try {
+        game.useActiveSpecialAbility(&outsider);
+    } catch (const std::logic_error&) {
+        rejected = true;
+    }
+
+    assert(rejected);
+    assert(game.getTurnNumber() == 1);
+    assert(game.getActiveCharacter()->getSpecialAbilityCalls() == 0);
+
+    std::cout << "PASS: Unregistered ability target rejected\n";
+}
+
+void testAbilityRequiresSelection() {
+    Game game;
+
+    bool rejected = false;
+    try {
+        game.useActiveSpecialAbility();
+    } catch (const std::logic_error&) {
+        rejected = true;
+    }
+
+    assert(rejected);
+    assert(game.getTurnNumber() == 1);
+
+    std::cout << "PASS: Ability requires selection\n";
+}
+
+void testAbilityElimination() {
+    Game game;
+    game.getPlayer(0).addCharacter(
+        std::make_unique<Character>(1)
+    );
+    game.getPlayer(1).addCharacter(
+        std::make_unique<Character>(2)
+    );
+    game.getPlayer(1).addCharacter(
+        std::make_unique<Character>(2)
+    );
+    game.getPlayer(1).addCharacter(
+        std::make_unique<Character>(2)
+    );
+
+    Character* previous = game.getPlayer(1).getCharacter(0);
+    Character* target = game.getPlayer(1).getCharacter(1);
+
+    previous->eliminate();
+    game.getBattlefield().removeCharacter(*previous);
+
+    game.selectCharacter(0);
+    game.getActiveCharacter()->setEliminateAbilityTarget(true);
+    game.useActiveSpecialAbility(target);
+
+    assert(!target->isAlive());
+    assert(game.getBattlefield().getRemovalCalls() == 2);
+    assert(game.getPlayer(1).getLivingCharacterCount() == 1);
+    assert(!game.isGameOver());
+    assert(game.getTurnNumber() == 2);
+
+    std::cout << "PASS: Ability elimination without duplicate removal\n";
+}
+
+void testWinningAbility() {
+    Game game;
+    game.getPlayer(0).addCharacter(
+        std::make_unique<Character>(1)
+    );
+    game.getPlayer(1).addCharacter(
+        std::make_unique<Character>(2)
+    );
+
+    game.selectCharacter(0);
+    game.getActiveCharacter()->setEliminateAbilityTarget(true);
+    game.useActiveSpecialAbility(
+        game.getPlayer(1).getCharacter(0)
+    );
+
+    assert(game.isGameOver());
+    assert(game.getWinnerId() == 1);
+    assert(game.getBattlefield().getRemovalCalls() == 1);
+    assert(game.getActiveCharacter() == nullptr);
+
+    std::cout << "PASS: Winning ability ends game\n";
+}
+
+void testUnregisteredAttackTarget() {
+    Game game;
+    game.getPlayer(0).addCharacter(
+        std::make_unique<Character>(1)
+    );
+
+    Character outsider(2);
+    game.selectCharacter(0);
+
+    bool rejected = false;
+    try {
+        game.attackWithActiveCharacter(outsider);
+    } catch (const std::logic_error&) {
+        rejected = true;
+    }
+
+    assert(rejected);
+    assert(game.getTurnNumber() == 1);
+    assert(game.getCombatSystem().getAttackCalls() == 0);
+
+    std::cout << "PASS: Unregistered attack target rejected\n";
+}
+
 int main() {
     testGameConstruction();
     testPlayerAccess();
@@ -878,6 +1077,14 @@ int main() {
     testPassTurn();
     testPassAfterMovement();
     testPassRequiresSelection();
+    testAbilityWithoutTarget();
+    testAbilityWithTarget();
+    testAbilityRetry();
+    testUnregisteredAbilityTarget();
+    testAbilityRequiresSelection();
+    testAbilityElimination();
+    testWinningAbility();
+    testUnregisteredAttackTarget();
 
     std::cout << "\nAll Game tests passed!\n";
 

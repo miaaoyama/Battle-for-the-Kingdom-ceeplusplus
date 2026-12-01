@@ -1,6 +1,8 @@
 #ifndef TEST_STUB_CHARACTER_H
 #define TEST_STUB_CHARACTER_H
 
+#include <stdexcept>
+
 class Character {
 private:
     int ownerId;
@@ -8,6 +10,9 @@ private:
     int beginTurnCalls = 0;
     int endTurnCalls = 0;
     int defendCalls = 0;
+    int specialAbilityCalls = 0;
+    bool abilityAllowed = true;
+    bool eliminateAbilityTarget = false;
 
 public:
     explicit Character(int ownerId = 1)
@@ -33,6 +38,33 @@ public:
     }
     int getDefendCalls() const {
         return defendCalls;
+    }
+
+    virtual void useSpecialAbility(
+        class Battlefield&,
+        Character* target
+    ) {
+        if (!abilityAllowed) {
+            throw std::runtime_error("Ability rejected.");
+        }
+
+        ++specialAbilityCalls;
+
+        if (eliminateAbilityTarget && target != nullptr) {
+            target->eliminate();
+        }
+    }
+
+    int getSpecialAbilityCalls() const {
+        return specialAbilityCalls;
+    }
+
+    void setAbilityAllowed(bool allowed) {
+        abilityAllowed = allowed;
+    }
+
+    void setEliminateAbilityTarget(bool value) {
+        eliminateAbilityTarget = value;
     }
 
     void eliminate() {
