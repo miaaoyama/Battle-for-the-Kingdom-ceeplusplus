@@ -38,6 +38,7 @@ public:
     void markMoved();
     void moveActiveCharacter(const Position& destination);
     void markActed();
+    void attackWithActiveCharacter(Character& target);
     Character* getActiveCharacter();
     const Character* getActiveCharacter() const;
     void endTurn();

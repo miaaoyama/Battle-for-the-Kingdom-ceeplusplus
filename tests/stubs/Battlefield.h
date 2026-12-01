@@ -8,12 +8,14 @@
 class Battlefield {
 private:
     bool movementAllowed = true;
+    int removalCalls = 0;
     int movementCalls = 0;
 
 public:
     void initialize() {
         movementAllowed = true;
         movementCalls = 0;
+        removalCalls = 0;
     }
 
     bool canMove(
@@ -36,6 +38,14 @@ public:
 
     void setMovementAllowed(bool allowed) {
         movementAllowed = allowed;
+    }
+
+    void removeCharacter(Character&) {
+        ++removalCalls;
+    }
+
+    int getRemovalCalls() const {
+        return removalCalls;
     }
 
     int getMovementCalls() const {

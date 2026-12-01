@@ -1,6 +1,7 @@
 #include "Game.h"
 #include "Character.h"
 #include "Battlefield.h"
+#include "CombatSystem.h"
 #include "Position.h"
 
 #include <cassert>
@@ -510,6 +511,212 @@ void testMovementNextTurn() {
     std::cout << "PASS: Movement available next turn\n";
 }
 
+
+void testSuccessfulAttack() {
+    Game game;
+
+    game.getPlayer(0).addCharacter(
+        std::make_unique<Character>(1)
+    );
+    game.getPlayer(1).addCharacter(
+        std::make_unique<Character>(2)
+    );
+
+    Character* attacker = game.getPlayer(0).getCharacter(0);
+    Character* target = game.getPlayer(1).getCharacter(0);
+
+    game.selectCharacter(0);
+    game.attackWithActiveCharacter(*target);
+
+    assert(game.getCombatSystem().getAttackCalls() == 1);
+    assert(game.getCurrentPlayerIndex() == 1);
+    assert(game.getTurnNumber() == 2);
+    assert(game.getActiveCharacter() == nullptr);
+    assert(attacker->getEndTurnCalls() == 1);
+    assert(!game.isGameOver());
+
+    std::cout << "PASS: Successful attack ends turn\n";
+}
+
+void testInvalidAttackRetry() {
+    Game game;
+
+    game.getPlayer(0).addCharacter(
+        std::make_unique<Character>(1)
+    );
+    game.getPlayer(1).addCharacter(
+        std::make_unique<Character>(2)
+    );
+
+    game.selectCharacter(0);
+
+    Character* target = game.getPlayer(1).getCharacter(0);
+
+    game.getCombatSystem().setAttackAllowed(false);
+
+    bool rejected = false;
+
+    try {
+        game.attackWithActiveCharacter(*target);
+    } catch (const std::runtime_error&) {
+        rejected = true;
+    }
+
+    assert(rejected);
+    assert(!game.hasActed());
+    assert(game.getTurnNumber() == 1);
+    assert(game.getActiveCharacter() != nullptr);
+    assert(game.getActiveCharacter()->getEndTurnCalls() == 0);
+    assert(game.getCombatSystem().getAttackCalls() == 0);
+
+    game.getCombatSystem().setAttackAllowed(true);
+    game.attackWithActiveCharacter(*target);
+
+    assert(game.getTurnNumber() == 2);
+    assert(game.getCombatSystem().getAttackCalls() == 1);
+
+    std::cout << "PASS: Invalid attack allows retry\n";
+}
+
+void testFriendlyAttackRejected() {
+    Game game;
+
+    game.getPlayer(0).addCharacter(
+        std::make_unique<Character>(1)
+    );
+    game.getPlayer(0).addCharacter(
+        std::make_unique<Character>(1)
+    );
+
+    game.selectCharacter(0);
+
+    bool rejected = false;
+
+    try {
+        game.attackWithActiveCharacter(
+            *game.getPlayer(0).getCharacter(1)
+        );
+    } catch (const std::logic_error&) {
+        rejected = true;
+    }
+
+    assert(rejected);
+    assert(!game.hasActed());
+    assert(game.getCombatSystem().getAttackCalls() == 0);
+    assert(game.getTurnNumber() == 1);
+
+    std::cout << "PASS: Friendly attack rejected\n";
+}
+
+void testEliminatedTargetRejected() {
+    Game game;
+
+    game.getPlayer(0).addCharacter(
+        std::make_unique<Character>(1)
+    );
+    game.getPlayer(1).addCharacter(
+        std::make_unique<Character>(2)
+    );
+
+    Character* target = game.getPlayer(1).getCharacter(0);
+    target->eliminate();
+
+    game.selectCharacter(0);
+
+    bool rejected = false;
+
+    try {
+        game.attackWithActiveCharacter(*target);
+    } catch (const std::logic_error&) {
+        rejected = true;
+    }
+
+    assert(rejected);
+    assert(!game.hasActed());
+    assert(game.getCombatSystem().getAttackCalls() == 0);
+
+    std::cout << "PASS: Eliminated target rejected\n";
+}
+
+void testAttackWithoutSelection() {
+    Game game;
+
+    game.getPlayer(1).addCharacter(
+        std::make_unique<Character>(2)
+    );
+
+    bool rejected = false;
+
+    try {
+        game.attackWithActiveCharacter(
+            *game.getPlayer(1).getCharacter(0)
+        );
+    } catch (const std::logic_error&) {
+        rejected = true;
+    }
+
+    assert(rejected);
+    assert(game.getCombatSystem().getAttackCalls() == 0);
+    assert(game.getTurnNumber() == 1);
+
+    std::cout << "PASS: Attack requires selection\n";
+}
+
+void testAttackEliminatesCharacter() {
+    Game game;
+
+    game.getPlayer(0).addCharacter(
+        std::make_unique<Character>(1)
+    );
+    game.getPlayer(1).addCharacter(
+        std::make_unique<Character>(2)
+    );
+    game.getPlayer(1).addCharacter(
+        std::make_unique<Character>(2)
+    );
+
+    Character* target = game.getPlayer(1).getCharacter(0);
+
+    game.selectCharacter(0);
+    game.getCombatSystem().setEliminateOnAttack(true);
+    game.attackWithActiveCharacter(*target);
+
+    assert(!target->isAlive());
+    assert(game.getBattlefield().getRemovalCalls() == 1);
+    assert(game.getPlayer(1).getLivingCharacterCount() == 1);
+    assert(!game.isGameOver());
+    assert(game.getTurnNumber() == 2);
+
+    std::cout << "PASS: Eliminated character removed\n";
+}
+
+void testWinningAttack() {
+    Game game;
+
+    game.getPlayer(0).addCharacter(
+        std::make_unique<Character>(1)
+    );
+    game.getPlayer(1).addCharacter(
+        std::make_unique<Character>(2)
+    );
+
+    Character* attacker = game.getPlayer(0).getCharacter(0);
+    Character* target = game.getPlayer(1).getCharacter(0);
+
+    game.selectCharacter(0);
+    game.getCombatSystem().setEliminateOnAttack(true);
+    game.attackWithActiveCharacter(*target);
+
+    assert(game.isGameOver());
+    assert(game.getWinnerId() == 1);
+    assert(game.getBattlefield().getRemovalCalls() == 1);
+    assert(game.getActiveCharacter() == nullptr);
+    assert(attacker->getEndTurnCalls() == 1);
+    assert(game.getTurnNumber() == 1);
+
+    std::cout << "PASS: Winning attack ends game\n";
+}
+
 int main() {
     testGameConstruction();
     testPlayerAccess();
@@ -537,6 +744,13 @@ int main() {
     testMovementWithoutSelection();
     testMovementAfterAction();
     testMovementNextTurn();
+    testSuccessfulAttack();
+    testInvalidAttackRetry();
+    testFriendlyAttackRejected();
+    testEliminatedTargetRejected();
+    testAttackWithoutSelection();
+    testAttackEliminatesCharacter();
+    testWinningAttack();
 
     std::cout << "\nAll Game tests passed!\n";
 

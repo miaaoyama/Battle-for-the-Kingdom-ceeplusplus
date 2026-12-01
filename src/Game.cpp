@@ -117,6 +117,37 @@ void Game::markMoved() {
     movedThisTurn = true;
 }
 
+void Game::attackWithActiveCharacter(
+    Character& target
+) {
+    if (gameOver || activeCharacter == nullptr ||
+        !activeCharacter->isAlive() || actedThisTurn) {
+        throw std::logic_error("Attack is not available.");
+    }
+
+    if (&target == activeCharacter ||
+        !target.isAlive() ||
+        target.getOwnerId() == activeCharacter->getOwnerId()) {
+        throw std::logic_error("Invalid attack target.");
+    }
+
+    if (!combatSystem->canAttack(
+            *activeCharacter, target, *battlefield)) {
+        throw std::runtime_error("Attack is not allowed.");
+    }
+
+    combatSystem->attack(
+        *activeCharacter, target, *battlefield
+    );
+
+    if (!target.isAlive()) {
+        battlefield->removeCharacter(target);
+    }
+
+    markActed();
+    endTurn();
+}
+
 void Game::markActed() {
     if (gameOver || activeCharacter == nullptr ||
         actedThisTurn) {
