@@ -5,6 +5,8 @@ class Character {
 private:
     int ownerId;
     bool alive;
+    int beginTurnCalls = 0;
+    int endTurnCalls = 0;
 
 public:
     explicit Character(int ownerId = 1)
@@ -19,6 +21,11 @@ public:
     virtual bool isAlive() const {
         return alive;
     }
+
+    virtual void beginTurn() { ++beginTurnCalls; }
+    virtual void endTurn() { ++endTurnCalls; }
+    int getBeginTurnCalls() const { return beginTurnCalls; }
+    int getEndTurnCalls() const { return endTurnCalls; }
 
     void eliminate() {
         alive = false;

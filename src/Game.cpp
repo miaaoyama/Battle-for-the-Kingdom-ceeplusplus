@@ -12,11 +12,13 @@ Game::Game()
       combatSystem(std::make_unique<CombatSystem>()),
       currentPlayerIndex(0),
       turnNumber(1),
-      gameOver(false) {}
+      gameOver(false),
+      activeCharacter(nullptr) {}
 
 Game::~Game() = default;
 
 void Game::initialize() {
+    activeCharacter = nullptr;
     currentPlayerIndex = 0;
     turnNumber = 1;
     gameOver = false;
@@ -40,14 +42,58 @@ void Game::beginTurn() {
     // when the active character is selected.
 }
 
+void Game::selectCharacter(int index) {
+    if (gameOver) {
+        throw std::logic_error("Game is over.");
+    }
+
+    if (activeCharacter != nullptr) {
+        throw std::logic_error(
+            "A character is already selected."
+        );
+    }
+
+    Character* selected = getCurrentPlayer().getCharacter(index);
+
+    if (selected == nullptr) {
+        throw std::out_of_range("Invalid character index.");
+    }
+
+    if (!selected->isAlive()) {
+        throw std::logic_error(
+            "Cannot select an eliminated character."
+        );
+    }
+
+    activeCharacter = selected;
+    activeCharacter->beginTurn();
+}
+
+Character* Game::getActiveCharacter() {
+    return activeCharacter;
+}
+
+const Character* Game::getActiveCharacter() const {
+    return activeCharacter;
+}
+
 void Game::endTurn() {
     if (gameOver) {
         return;
     }
 
     if (checkVictory()) {
+        if (activeCharacter != nullptr) {
+            activeCharacter->endTurn();
+            activeCharacter = nullptr;
+        }
         gameOver = true;
         return;
+    }
+
+    if (activeCharacter != nullptr) {
+        activeCharacter->endTurn();
+        activeCharacter = nullptr;
     }
 
     currentPlayerIndex = 1 - currentPlayerIndex;

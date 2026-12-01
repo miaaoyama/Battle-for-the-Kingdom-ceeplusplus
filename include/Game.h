@@ -5,6 +5,7 @@
 #include <memory>
 #include <string>
 
+class Character;
 class Battlefield;
 class CombatSystem;
 
@@ -17,6 +18,7 @@ private:
     int currentPlayerIndex;
     int turnNumber;
     bool gameOver;
+    Character* activeCharacter;
 
 public:
     Game();
@@ -27,6 +29,9 @@ public:
 
     void initialize();
     void beginTurn();
+    void selectCharacter(int index);
+    Character* getActiveCharacter();
+    const Character* getActiveCharacter() const;
     void endTurn();
 
     bool checkVictory() const;

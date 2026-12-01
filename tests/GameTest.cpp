@@ -159,6 +159,116 @@ void testPlayerTwoWins() {
     std::cout << "PASS: Player 2 victory\n";
 }
 
+
+void testCharacterSelection() {
+    Game game;
+    game.getPlayer(0).addCharacter(
+        std::make_unique<Character>(1)
+    );
+
+    Character* character = game.getPlayer(0).getCharacter(0);
+
+    assert(game.getActiveCharacter() == nullptr);
+
+    game.selectCharacter(0);
+
+    assert(game.getActiveCharacter() == character);
+    assert(character->getBeginTurnCalls() == 1);
+
+    std::cout << "PASS: Character selection\n";
+}
+
+void testInvalidCharacterSelection() {
+    Game game;
+
+    bool rejected = false;
+    try {
+        game.selectCharacter(0);
+    } catch (const std::out_of_range&) {
+        rejected = true;
+    }
+
+    assert(rejected);
+    assert(game.getActiveCharacter() == nullptr);
+    assert(game.getTurnNumber() == 1);
+
+    std::cout << "PASS: Invalid character selection\n";
+}
+
+void testEliminatedCharacterSelection() {
+    Game game;
+    game.getPlayer(0).addCharacter(
+        std::make_unique<Character>(1)
+    );
+
+    game.getPlayer(0).getCharacter(0)->eliminate();
+
+    bool rejected = false;
+    try {
+        game.selectCharacter(0);
+    } catch (const std::logic_error&) {
+        rejected = true;
+    }
+
+    assert(rejected);
+    assert(game.getActiveCharacter() == nullptr);
+
+    std::cout << "PASS: Eliminated character rejection\n";
+}
+
+void testDuplicateSelection() {
+    Game game;
+    game.getPlayer(0).addCharacter(
+        std::make_unique<Character>(1)
+    );
+    game.getPlayer(0).addCharacter(
+        std::make_unique<Character>(1)
+    );
+
+    game.selectCharacter(0);
+
+    bool rejected = false;
+    try {
+        game.selectCharacter(1);
+    } catch (const std::logic_error&) {
+        rejected = true;
+    }
+
+    assert(rejected);
+    assert(game.getActiveCharacter() ==
+           game.getPlayer(0).getCharacter(0));
+
+    std::cout << "PASS: Duplicate selection rejection\n";
+}
+
+void testSelectionResetsAfterTurn() {
+    Game game;
+
+    game.getPlayer(0).addCharacter(
+        std::make_unique<Character>(1)
+    );
+    game.getPlayer(1).addCharacter(
+        std::make_unique<Character>(2)
+    );
+
+    Character* first = game.getPlayer(0).getCharacter(0);
+
+    game.selectCharacter(0);
+    game.endTurn();
+
+    assert(game.getActiveCharacter() == nullptr);
+    assert(first->getEndTurnCalls() == 1);
+    assert(game.getCurrentPlayerIndex() == 1);
+
+    game.selectCharacter(0);
+
+    assert(game.getActiveCharacter() ==
+           game.getPlayer(1).getCharacter(0));
+    assert(game.getActiveCharacter()->getBeginTurnCalls() == 1);
+
+    std::cout << "PASS: Selection resets after turn\n";
+}
+
 int main() {
     testGameConstruction();
     testPlayerAccess();
@@ -170,6 +280,11 @@ int main() {
     testNoWinner();
     testPlayerOneWins();
     testPlayerTwoWins();
+    testCharacterSelection();
+    testInvalidCharacterSelection();
+    testEliminatedCharacterSelection();
+    testDuplicateSelection();
+    testSelectionResetsAfterTurn();
 
     std::cout << "\nAll Game tests passed!\n";
 
