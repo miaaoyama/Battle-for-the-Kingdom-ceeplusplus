@@ -1,7 +1,9 @@
 #include "Game.h"
+#include "Character.h"
 
 #include <cassert>
 #include <iostream>
+#include <memory>
 #include <stdexcept>
 
 void testGameConstruction() {
@@ -68,12 +70,60 @@ void testTurnSwitching() {
     std::cout << "PASS: Turn switching\n";
 }
 
+
+void testVictoryAfterElimination() {
+    Game game;
+
+    game.getPlayer(0).addCharacter(
+        std::make_unique<Character>(1)
+    );
+    game.getPlayer(1).addCharacter(
+        std::make_unique<Character>(2)
+    );
+
+    assert(!game.checkVictory());
+
+    game.getPlayer(1).getCharacter(0)->eliminate();
+
+    assert(game.checkVictory());
+
+    std::cout << "PASS: Victory after elimination\n";
+}
+
+void testGameStopsAfterVictory() {
+    Game game;
+
+    game.getPlayer(0).addCharacter(
+        std::make_unique<Character>(1)
+    );
+    game.getPlayer(1).addCharacter(
+        std::make_unique<Character>(2)
+    );
+
+    game.getPlayer(1).getCharacter(0)->eliminate();
+
+    game.endTurn();
+
+    assert(game.isGameOver());
+    assert(game.getTurnNumber() == 1);
+    assert(game.getCurrentPlayerIndex() == 0);
+
+    game.endTurn();
+
+    assert(game.getTurnNumber() == 1);
+    assert(game.getCurrentPlayerIndex() == 0);
+
+    std::cout << "PASS: Game stops after victory\n";
+}
+
 int main() {
     testGameConstruction();
     testPlayerAccess();
     testInvalidPlayerIndex();
     testVictoryBeforeInitialization();
     testTurnSwitching();
+    testVictoryAfterElimination();
+    testGameStopsAfterVictory();
 
     std::cout << "\nAll Game tests passed!\n";
 
