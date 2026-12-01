@@ -1,0 +1,51 @@
+#ifndef GAME_H
+#define GAME_H
+
+#include "Player.h"
+#include <memory>
+#include <string>
+
+class Battlefield;
+class CombatSystem;
+
+class Game {
+private:
+    Player players[2];
+    std::unique_ptr<Battlefield> battlefield;
+    std::unique_ptr<CombatSystem> combatSystem;
+
+    int currentPlayerIndex;
+    int turnNumber;
+    bool gameOver;
+
+public:
+    Game();
+    ~Game();
+
+    Game(const Game&) = delete;
+    Game& operator=(const Game&) = delete;
+
+    void initialize();
+    void beginTurn();
+    void endTurn();
+
+    bool checkVictory() const;
+    bool isGameOver() const;
+
+    Player& getCurrentPlayer();
+    const Player& getCurrentPlayer() const;
+
+    Player& getPlayer(int index);
+    const Player& getPlayer(int index) const;
+
+    int getTurnNumber() const;
+    int getCurrentPlayerIndex() const;
+
+    Battlefield& getBattlefield();
+    const Battlefield& getBattlefield() const;
+
+    CombatSystem& getCombatSystem();
+    const CombatSystem& getCombatSystem() const;
+};
+
+#endif
