@@ -48,11 +48,32 @@ void testVictoryBeforeInitialization() {
     std::cout << "PASS: No premature victory\n";
 }
 
+
+void testTurnSwitching() {
+    Game game;
+
+    assert(game.getCurrentPlayerIndex() == 0);
+    assert(game.getTurnNumber() == 1);
+
+    game.endTurn();
+
+    assert(game.getCurrentPlayerIndex() == 1);
+    assert(game.getTurnNumber() == 2);
+
+    game.endTurn();
+
+    assert(game.getCurrentPlayerIndex() == 0);
+    assert(game.getTurnNumber() == 3);
+
+    std::cout << "PASS: Turn switching\\n";
+}
+
 int main() {
     testGameConstruction();
     testPlayerAccess();
     testInvalidPlayerIndex();
     testVictoryBeforeInitialization();
+    testTurnSwitching();
 
     std::cout << "\nAll Game tests passed!\n";
 
