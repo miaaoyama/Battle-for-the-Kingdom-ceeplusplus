@@ -7,6 +7,7 @@ private:
     bool alive;
     int beginTurnCalls = 0;
     int endTurnCalls = 0;
+    int defendCalls = 0;
 
 public:
     explicit Character(int ownerId = 1)
@@ -26,6 +27,13 @@ public:
     virtual void endTurn() { ++endTurnCalls; }
     int getBeginTurnCalls() const { return beginTurnCalls; }
     int getEndTurnCalls() const { return endTurnCalls; }
+
+    virtual void defend() {
+        ++defendCalls;
+    }
+    int getDefendCalls() const {
+        return defendCalls;
+    }
 
     void eliminate() {
         alive = false;

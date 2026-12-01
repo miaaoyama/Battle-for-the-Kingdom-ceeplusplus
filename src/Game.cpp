@@ -148,6 +148,26 @@ void Game::attackWithActiveCharacter(
     endTurn();
 }
 
+void Game::defendWithActiveCharacter() {
+    if (gameOver || activeCharacter == nullptr ||
+        !activeCharacter->isAlive() || actedThisTurn) {
+        throw std::logic_error("Defend is not available.");
+    }
+
+    activeCharacter->defend();
+    markActed();
+    endTurn();
+}
+
+void Game::passTurn() {
+    if (gameOver || activeCharacter == nullptr ||
+        !activeCharacter->isAlive() || actedThisTurn) {
+        throw std::logic_error("Pass is not available.");
+    }
+
+    endTurn();
+}
+
 void Game::markActed() {
     if (gameOver || activeCharacter == nullptr ||
         actedThisTurn) {

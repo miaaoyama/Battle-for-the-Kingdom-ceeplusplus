@@ -717,6 +717,127 @@ void testWinningAttack() {
     std::cout << "PASS: Winning attack ends game\n";
 }
 
+
+void testDefendEndsTurn() {
+    Game game;
+    game.getPlayer(0).addCharacter(
+        std::make_unique<Character>(1)
+    );
+    game.getPlayer(1).addCharacter(
+        std::make_unique<Character>(2)
+    );
+
+    Character* character = game.getPlayer(0).getCharacter(0);
+    game.selectCharacter(0);
+    game.defendWithActiveCharacter();
+
+    assert(character->getDefendCalls() == 1);
+    assert(character->getEndTurnCalls() == 1);
+    assert(game.getCurrentPlayerIndex() == 1);
+    assert(game.getTurnNumber() == 2);
+    assert(game.getActiveCharacter() == nullptr);
+
+    std::cout << "PASS: Defend completes turn\n";
+}
+
+void testDefendAfterMovement() {
+    Game game;
+    game.getPlayer(0).addCharacter(
+        std::make_unique<Character>(1)
+    );
+    game.getPlayer(1).addCharacter(
+        std::make_unique<Character>(2)
+    );
+
+    game.selectCharacter(0);
+    game.moveActiveCharacter(Position(1, 0));
+    game.defendWithActiveCharacter();
+
+    assert(game.getPlayer(0).getCharacter(0)->getDefendCalls() == 1);
+    assert(game.getBattlefield().getMovementCalls() == 1);
+    assert(game.getTurnNumber() == 2);
+    assert(!game.hasMoved());
+
+    std::cout << "PASS: Defend after movement\n";
+}
+
+void testDefendRequiresSelection() {
+    Game game;
+
+    bool rejected = false;
+    try {
+        game.defendWithActiveCharacter();
+    } catch (const std::logic_error&) {
+        rejected = true;
+    }
+
+    assert(rejected);
+    assert(game.getTurnNumber() == 1);
+    assert(game.getCurrentPlayerIndex() == 0);
+
+    std::cout << "PASS: Defend requires selection\n";
+}
+
+void testPassTurn() {
+    Game game;
+    game.getPlayer(0).addCharacter(
+        std::make_unique<Character>(1)
+    );
+    game.getPlayer(1).addCharacter(
+        std::make_unique<Character>(2)
+    );
+
+    Character* character = game.getPlayer(0).getCharacter(0);
+    game.selectCharacter(0);
+    game.passTurn();
+
+    assert(character->getEndTurnCalls() == 1);
+    assert(character->getDefendCalls() == 0);
+    assert(game.getCurrentPlayerIndex() == 1);
+    assert(game.getTurnNumber() == 2);
+    assert(game.getActiveCharacter() == nullptr);
+
+    std::cout << "PASS: Pass completes turn\n";
+}
+
+void testPassAfterMovement() {
+    Game game;
+    game.getPlayer(0).addCharacter(
+        std::make_unique<Character>(1)
+    );
+    game.getPlayer(1).addCharacter(
+        std::make_unique<Character>(2)
+    );
+
+    game.selectCharacter(0);
+    game.moveActiveCharacter(Position(1, 0));
+    game.passTurn();
+
+    assert(game.getBattlefield().getMovementCalls() == 1);
+    assert(game.getCurrentPlayerIndex() == 1);
+    assert(game.getTurnNumber() == 2);
+    assert(!game.hasMoved());
+
+    std::cout << "PASS: Pass after movement\n";
+}
+
+void testPassRequiresSelection() {
+    Game game;
+
+    bool rejected = false;
+    try {
+        game.passTurn();
+    } catch (const std::logic_error&) {
+        rejected = true;
+    }
+
+    assert(rejected);
+    assert(game.getTurnNumber() == 1);
+    assert(game.getCurrentPlayerIndex() == 0);
+
+    std::cout << "PASS: Pass requires selection\n";
+}
+
 int main() {
     testGameConstruction();
     testPlayerAccess();
@@ -751,6 +872,12 @@ int main() {
     testAttackWithoutSelection();
     testAttackEliminatesCharacter();
     testWinningAttack();
+    testDefendEndsTurn();
+    testDefendAfterMovement();
+    testDefendRequiresSelection();
+    testPassTurn();
+    testPassAfterMovement();
+    testPassRequiresSelection();
 
     std::cout << "\nAll Game tests passed!\n";
 
