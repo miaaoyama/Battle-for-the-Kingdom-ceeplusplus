@@ -55,6 +55,12 @@ void Game::endTurn() {
 }
 
 bool Game::checkVictory() const {
+    // An empty roster before setup is not a victory.
+    if (players[0].getCharacters().empty() ||
+        players[1].getCharacters().empty()) {
+        return false;
+    }
+
     return !players[0].hasLivingCharacters() ||
            !players[1].hasLivingCharacters();
 }
