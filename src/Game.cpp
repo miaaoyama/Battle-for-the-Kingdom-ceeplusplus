@@ -91,6 +91,23 @@ bool Game::hasActed() const {
     return actedThisTurn;
 }
 
+void Game::moveActiveCharacter(
+    const Position& destination
+) {
+    if (gameOver || activeCharacter == nullptr ||
+        !activeCharacter->isAlive() ||
+        movedThisTurn || actedThisTurn) {
+        throw std::logic_error("Movement is not available.");
+    }
+
+    if (!battlefield->canMove(*activeCharacter, destination)) {
+        throw std::runtime_error("Invalid movement.");
+    }
+
+    battlefield->moveCharacter(*activeCharacter, destination);
+    markMoved();
+}
+
 void Game::markMoved() {
     if (gameOver || activeCharacter == nullptr ||
         movedThisTurn || actedThisTurn) {

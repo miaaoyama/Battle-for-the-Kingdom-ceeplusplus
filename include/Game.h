@@ -7,6 +7,7 @@
 
 class Character;
 class Battlefield;
+class Position;
 class CombatSystem;
 
 class Game {
@@ -35,6 +36,7 @@ public:
     bool hasMoved() const;
     bool hasActed() const;
     void markMoved();
+    void moveActiveCharacter(const Position& destination);
     void markActed();
     Character* getActiveCharacter();
     const Character* getActiveCharacter() const;

@@ -1,5 +1,7 @@
 #include "Game.h"
 #include "Character.h"
+#include "Battlefield.h"
+#include "Position.h"
 
 #include <cassert>
 #include <iostream>
@@ -368,6 +370,146 @@ void testTurnStateReset() {
     std::cout << "PASS: Turn state reset\n";
 }
 
+
+void testSuccessfulMovement() {
+    Game game;
+    game.getPlayer(0).addCharacter(
+        std::make_unique<Character>(1)
+    );
+
+    game.selectCharacter(0);
+    game.moveActiveCharacter(Position(1, 0));
+
+    assert(game.hasMoved());
+    assert(!game.hasActed());
+    assert(game.getBattlefield().getMovementCalls() == 1);
+    assert(game.getTurnNumber() == 1);
+
+    std::cout << "PASS: Successful movement\n";
+}
+
+void testInvalidMovementRetry() {
+    Game game;
+    game.getPlayer(0).addCharacter(
+        std::make_unique<Character>(1)
+    );
+
+    game.selectCharacter(0);
+    game.getBattlefield().setMovementAllowed(false);
+
+    bool rejected = false;
+
+    try {
+        game.moveActiveCharacter(Position(1, 0));
+    } catch (const std::runtime_error&) {
+        rejected = true;
+    }
+
+    assert(rejected);
+    assert(!game.hasMoved());
+    assert(game.getTurnNumber() == 1);
+    assert(game.getBattlefield().getMovementCalls() == 0);
+
+    game.getBattlefield().setMovementAllowed(true);
+    game.moveActiveCharacter(Position(1, 0));
+
+    assert(game.hasMoved());
+    assert(game.getBattlefield().getMovementCalls() == 1);
+
+    std::cout << "PASS: Invalid movement allows retry\n";
+}
+
+void testSecondMovementRejected() {
+    Game game;
+    game.getPlayer(0).addCharacter(
+        std::make_unique<Character>(1)
+    );
+
+    game.selectCharacter(0);
+    game.moveActiveCharacter(Position(1, 0));
+
+    bool rejected = false;
+
+    try {
+        game.moveActiveCharacter(Position(2, 0));
+    } catch (const std::logic_error&) {
+        rejected = true;
+    }
+
+    assert(rejected);
+    assert(game.getBattlefield().getMovementCalls() == 1);
+
+    std::cout << "PASS: Second movement rejected\n";
+}
+
+void testMovementWithoutSelection() {
+    Game game;
+
+    bool rejected = false;
+
+    try {
+        game.moveActiveCharacter(Position(1, 0));
+    } catch (const std::logic_error&) {
+        rejected = true;
+    }
+
+    assert(rejected);
+    assert(!game.hasMoved());
+    assert(game.getBattlefield().getMovementCalls() == 0);
+
+    std::cout << "PASS: Movement requires selection\n";
+}
+
+void testMovementAfterAction() {
+    Game game;
+    game.getPlayer(0).addCharacter(
+        std::make_unique<Character>(1)
+    );
+
+    game.selectCharacter(0);
+    game.markActed();
+
+    bool rejected = false;
+
+    try {
+        game.moveActiveCharacter(Position(1, 0));
+    } catch (const std::logic_error&) {
+        rejected = true;
+    }
+
+    assert(rejected);
+    assert(!game.hasMoved());
+    assert(game.getBattlefield().getMovementCalls() == 0);
+
+    std::cout << "PASS: Movement after action rejected\n";
+}
+
+void testMovementNextTurn() {
+    Game game;
+
+    game.getPlayer(0).addCharacter(
+        std::make_unique<Character>(1)
+    );
+    game.getPlayer(1).addCharacter(
+        std::make_unique<Character>(2)
+    );
+
+    game.selectCharacter(0);
+    game.moveActiveCharacter(Position(1, 0));
+    game.endTurn();
+
+    assert(!game.hasMoved());
+
+    game.selectCharacter(0);
+    game.moveActiveCharacter(Position(6, 7));
+
+    assert(game.hasMoved());
+    assert(game.getCurrentPlayerIndex() == 1);
+    assert(game.getBattlefield().getMovementCalls() == 2);
+
+    std::cout << "PASS: Movement available next turn\n";
+}
+
 int main() {
     testGameConstruction();
     testPlayerAccess();
@@ -389,6 +531,12 @@ int main() {
     testDuplicateMovementRejected();
     testActionTracking();
     testTurnStateReset();
+    testSuccessfulMovement();
+    testInvalidMovementRetry();
+    testSecondMovementRejected();
+    testMovementWithoutSelection();
+    testMovementAfterAction();
+    testMovementNextTurn();
 
     std::cout << "\nAll Game tests passed!\n";
 
