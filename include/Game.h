@@ -30,6 +30,7 @@ public:
     void endTurn();
 
     bool checkVictory() const;
+    int getWinnerId() const;
     bool isGameOver() const;
 
     Player& getCurrentPlayer();

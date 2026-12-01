@@ -65,6 +65,25 @@ bool Game::checkVictory() const {
            !players[1].hasLivingCharacters();
 }
 
+int Game::getWinnerId() const {
+    if (!checkVictory()) {
+        return 0;
+    }
+
+    bool playerOneAlive = players[0].hasLivingCharacters();
+    bool playerTwoAlive = players[1].hasLivingCharacters();
+
+    if (playerOneAlive && !playerTwoAlive) {
+        return players[0].getId();
+    }
+
+    if (playerTwoAlive && !playerOneAlive) {
+        return players[1].getId();
+    }
+
+    return 0;
+}
+
 bool Game::isGameOver() const {
     return gameOver;
 }

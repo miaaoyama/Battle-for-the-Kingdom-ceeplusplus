@@ -116,6 +116,49 @@ void testGameStopsAfterVictory() {
     std::cout << "PASS: Game stops after victory\n";
 }
 
+
+void testNoWinner() {
+    Game game;
+
+    assert(game.getWinnerId() == 0);
+
+    std::cout << "PASS: No winner before setup\n";
+}
+
+void testPlayerOneWins() {
+    Game game;
+
+    game.getPlayer(0).addCharacter(
+        std::make_unique<Character>(1)
+    );
+    game.getPlayer(1).addCharacter(
+        std::make_unique<Character>(2)
+    );
+
+    game.getPlayer(1).getCharacter(0)->eliminate();
+
+    assert(game.getWinnerId() == 1);
+
+    std::cout << "PASS: Player 1 victory\n";
+}
+
+void testPlayerTwoWins() {
+    Game game;
+
+    game.getPlayer(0).addCharacter(
+        std::make_unique<Character>(1)
+    );
+    game.getPlayer(1).addCharacter(
+        std::make_unique<Character>(2)
+    );
+
+    game.getPlayer(0).getCharacter(0)->eliminate();
+
+    assert(game.getWinnerId() == 2);
+
+    std::cout << "PASS: Player 2 victory\n";
+}
+
 int main() {
     testGameConstruction();
     testPlayerAccess();
@@ -124,6 +167,9 @@ int main() {
     testTurnSwitching();
     testVictoryAfterElimination();
     testGameStopsAfterVictory();
+    testNoWinner();
+    testPlayerOneWins();
+    testPlayerTwoWins();
 
     std::cout << "\nAll Game tests passed!\n";
 
