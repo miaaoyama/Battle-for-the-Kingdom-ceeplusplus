@@ -4,6 +4,7 @@
 #include "Inventory.h"
 #include "Position.h"
 #include <stdexcept>
+#include <string>
 
 class Character {
 private:
@@ -38,6 +39,10 @@ public:
 
     const Inventory& getInventory() const {
         return inventory;
+    }
+
+    virtual std::string getType() const {
+        return "Character";
     }
 
     virtual int getOwnerId() const {

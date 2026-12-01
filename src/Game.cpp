@@ -4,6 +4,10 @@
 #include "CombatSystem.h"
 #include "Inventory.h"
 #include "Position.h"
+#include "Warrior.h"
+#include "Archer.h"
+#include "Mage.h"
+#include "HealthPotion.h"
 
 #include <stdexcept>
 
@@ -22,6 +26,14 @@ Game::Game()
 Game::~Game() = default;
 
 void Game::initialize() {
+    if (!players[0].getCharacters().empty() ||
+        !players[1].getCharacters().empty()) {
+        throw std::logic_error(
+            "Game already has characters. "
+            "Create a new Game to start again."
+        );
+    }
+
     activeCharacter = nullptr;
     movedThisTurn = false;
     actedThisTurn = false;
@@ -31,12 +43,39 @@ void Game::initialize() {
 
     battlefield->initialize();
 
-    // TODO: Create Warrior, Archer, and Mage
-    // for each player.
+    const Position startingPositions[2][3] = {
+        {Position(0, 0), Position(0, 1), Position(0, 2)},
+        {Position(7, 5), Position(7, 6), Position(7, 7)}
+    };
 
-    // TODO: Place characters on the battlefield.
+    for (int playerIndex = 0; playerIndex < 2; ++playerIndex) {
+        Player& player = players[playerIndex];
+        int ownerId = player.getId();
 
-    // TODO: Distribute starting health potions.
+        player.addCharacter(std::make_unique<Warrior>(
+            ownerId, startingPositions[playerIndex][0]
+        ));
+        player.addCharacter(std::make_unique<Archer>(
+            ownerId, startingPositions[playerIndex][1]
+        ));
+        player.addCharacter(std::make_unique<Mage>(
+            ownerId, startingPositions[playerIndex][2]
+        ));
+
+        for (int characterIndex = 0; characterIndex < 3;
+             ++characterIndex) {
+            Character* character =
+                player.getCharacter(characterIndex);
+
+            battlefield->placeCharacter(*character);
+
+            if (characterIndex < 2) {
+                character->getInventory().addItem(
+                    std::make_unique<HealthPotion>()
+                );
+            }
+        }
+    }
 }
 
 void Game::beginTurn() {

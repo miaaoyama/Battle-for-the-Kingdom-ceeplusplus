@@ -1353,6 +1353,121 @@ void testTransferRequiresSelection() {
     std::cout << "PASS: Transfer requires selection\n";
 }
 
+
+void testFullGameInitialization() {
+    Game game;
+    game.initialize();
+
+    assert(game.getPlayer(0).getCharacters().size() == 3);
+    assert(game.getPlayer(1).getCharacters().size() == 3);
+    assert(game.getBattlefield().getPlacementCalls() == 6);
+
+    assert(game.getTurnNumber() == 1);
+    assert(game.getCurrentPlayerIndex() == 0);
+    assert(game.getActiveCharacter() == nullptr);
+    assert(!game.isGameOver());
+    assert(!game.checkVictory());
+
+    std::cout << "PASS: Full game initialization\n";
+}
+
+void testStartingCharacterTypes() {
+    Game game;
+    game.initialize();
+
+    for (int player = 0; player < 2; ++player) {
+        assert(game.getPlayer(player).getCharacter(0)
+                   ->getType() == "Warrior");
+        assert(game.getPlayer(player).getCharacter(1)
+                   ->getType() == "Archer");
+        assert(game.getPlayer(player).getCharacter(2)
+                   ->getType() == "Mage");
+
+        for (int index = 0; index < 3; ++index) {
+            assert(game.getPlayer(player).getCharacter(index)
+                       ->getOwnerId() == player + 1);
+        }
+    }
+
+    std::cout << "PASS: Starting character types and owners\n";
+}
+
+void testStartingPositions() {
+    Game game;
+    game.initialize();
+
+    const int rows[2][3] = {{0, 0, 0}, {7, 7, 7}};
+    const int columns[2][3] = {{0, 1, 2}, {5, 6, 7}};
+
+    for (int player = 0; player < 2; ++player) {
+        for (int index = 0; index < 3; ++index) {
+            Position position =
+                game.getPlayer(player).getCharacter(index)
+                    ->getPosition();
+
+            assert(position.getRow() == rows[player][index]);
+            assert(position.getColumn() == columns[player][index]);
+        }
+    }
+
+    std::cout << "PASS: Starting positions\n";
+}
+
+void testStartingPotions() {
+    Game game;
+    game.initialize();
+
+    for (int player = 0; player < 2; ++player) {
+        assert(game.getPlayer(player).getCharacter(0)
+                   ->getInventory().getItemCount() == 1);
+        assert(game.getPlayer(player).getCharacter(1)
+                   ->getInventory().getItemCount() == 1);
+        assert(game.getPlayer(player).getCharacter(2)
+                   ->getInventory().getItemCount() == 0);
+    }
+
+    std::cout << "PASS: Starting potions\n";
+}
+
+void testDuplicateInitializationRejected() {
+    Game game;
+    game.initialize();
+
+    bool rejected = false;
+
+    try {
+        game.initialize();
+    } catch (const std::logic_error&) {
+        rejected = true;
+    }
+
+    assert(rejected);
+    assert(game.getPlayer(0).getCharacters().size() == 3);
+    assert(game.getPlayer(1).getCharacters().size() == 3);
+    assert(game.getBattlefield().getPlacementCalls() == 6);
+
+    std::cout << "PASS: Duplicate initialization rejected\n";
+}
+
+void testSelectCharacterAfterInitialization() {
+    Game game;
+    game.initialize();
+
+    Character* warrior = game.getPlayer(0).getCharacter(0);
+
+    game.selectCharacter(0);
+
+    assert(game.getActiveCharacter() == warrior);
+    assert(warrior->getBeginTurnCalls() == 1);
+
+    game.passTurn();
+
+    assert(game.getTurnNumber() == 2);
+    assert(game.getCurrentPlayerIndex() == 1);
+
+    std::cout << "PASS: First turn after initialization\n";
+}
+
 int main() {
     testGameConstruction();
     testPlayerAccess();
@@ -1412,6 +1527,12 @@ int main() {
     testSelfTransferRejected();
     testEliminatedRecipientRejected();
     testTransferRequiresSelection();
+    testFullGameInitialization();
+    testStartingCharacterTypes();
+    testStartingPositions();
+    testStartingPotions();
+    testDuplicateInitializationRejected();
+    testSelectCharacterAfterInitialization();
 
     std::cout << "\nAll Game tests passed!\n";
 

@@ -10,12 +10,22 @@ private:
     bool movementAllowed = true;
     int removalCalls = 0;
     int movementCalls = 0;
+    int placementCalls = 0;
 
 public:
     void initialize() {
         movementAllowed = true;
         movementCalls = 0;
         removalCalls = 0;
+        placementCalls = 0;
+    }
+
+    void placeCharacter(Character&) {
+        ++placementCalls;
+    }
+
+    int getPlacementCalls() const {
+        return placementCalls;
     }
 
     bool canMove(
