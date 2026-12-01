@@ -269,6 +269,105 @@ void testSelectionResetsAfterTurn() {
     std::cout << "PASS: Selection resets after turn\n";
 }
 
+
+void testInitialTurnState() {
+    Game game;
+
+    assert(!game.hasMoved());
+    assert(!game.hasActed());
+
+    std::cout << "PASS: Initial turn state\n";
+}
+
+void testMovementTracking() {
+    Game game;
+    game.getPlayer(0).addCharacter(
+        std::make_unique<Character>(1)
+    );
+
+    game.selectCharacter(0);
+    game.markMoved();
+
+    assert(game.hasMoved());
+    assert(!game.hasActed());
+
+    std::cout << "PASS: Movement tracking\n";
+}
+
+void testDuplicateMovementRejected() {
+    Game game;
+    game.getPlayer(0).addCharacter(
+        std::make_unique<Character>(1)
+    );
+
+    game.selectCharacter(0);
+    game.markMoved();
+
+    bool rejected = false;
+
+    try {
+        game.markMoved();
+    } catch (const std::logic_error&) {
+        rejected = true;
+    }
+
+    assert(rejected);
+    assert(game.hasMoved());
+
+    std::cout << "PASS: Duplicate movement rejected\n";
+}
+
+void testActionTracking() {
+    Game game;
+    game.getPlayer(0).addCharacter(
+        std::make_unique<Character>(1)
+    );
+
+    game.selectCharacter(0);
+    game.markActed();
+
+    assert(game.hasActed());
+
+    bool rejected = false;
+
+    try {
+        game.markActed();
+    } catch (const std::logic_error&) {
+        rejected = true;
+    }
+
+    assert(rejected);
+
+    std::cout << "PASS: Action tracking\n";
+}
+
+void testTurnStateReset() {
+    Game game;
+
+    game.getPlayer(0).addCharacter(
+        std::make_unique<Character>(1)
+    );
+    game.getPlayer(1).addCharacter(
+        std::make_unique<Character>(2)
+    );
+
+    game.selectCharacter(0);
+    game.markMoved();
+    game.markActed();
+
+    assert(game.hasMoved());
+    assert(game.hasActed());
+
+    game.endTurn();
+
+    assert(!game.hasMoved());
+    assert(!game.hasActed());
+    assert(game.getActiveCharacter() == nullptr);
+    assert(game.getCurrentPlayerIndex() == 1);
+
+    std::cout << "PASS: Turn state reset\n";
+}
+
 int main() {
     testGameConstruction();
     testPlayerAccess();
@@ -285,6 +384,11 @@ int main() {
     testEliminatedCharacterSelection();
     testDuplicateSelection();
     testSelectionResetsAfterTurn();
+    testInitialTurnState();
+    testMovementTracking();
+    testDuplicateMovementRejected();
+    testActionTracking();
+    testTurnStateReset();
 
     std::cout << "\nAll Game tests passed!\n";
 

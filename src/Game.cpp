@@ -13,12 +13,16 @@ Game::Game()
       currentPlayerIndex(0),
       turnNumber(1),
       gameOver(false),
-      activeCharacter(nullptr) {}
+      activeCharacter(nullptr),
+      movedThisTurn(false),
+      actedThisTurn(false) {}
 
 Game::~Game() = default;
 
 void Game::initialize() {
     activeCharacter = nullptr;
+    movedThisTurn = false;
+    actedThisTurn = false;
     currentPlayerIndex = 0;
     turnNumber = 1;
     gameOver = false;
@@ -66,6 +70,8 @@ void Game::selectCharacter(int index) {
     }
 
     activeCharacter = selected;
+    movedThisTurn = false;
+    actedThisTurn = false;
     activeCharacter->beginTurn();
 }
 
@@ -75,6 +81,32 @@ Character* Game::getActiveCharacter() {
 
 const Character* Game::getActiveCharacter() const {
     return activeCharacter;
+}
+
+bool Game::hasMoved() const {
+    return movedThisTurn;
+}
+
+bool Game::hasActed() const {
+    return actedThisTurn;
+}
+
+void Game::markMoved() {
+    if (gameOver || activeCharacter == nullptr ||
+        movedThisTurn || actedThisTurn) {
+        throw std::logic_error("Movement is not available.");
+    }
+
+    movedThisTurn = true;
+}
+
+void Game::markActed() {
+    if (gameOver || activeCharacter == nullptr ||
+        actedThisTurn) {
+        throw std::logic_error("Action is not available.");
+    }
+
+    actedThisTurn = true;
 }
 
 void Game::endTurn() {
@@ -88,6 +120,8 @@ void Game::endTurn() {
             activeCharacter = nullptr;
         }
         gameOver = true;
+        movedThisTurn = false;
+        actedThisTurn = false;
         return;
     }
 
@@ -96,6 +130,8 @@ void Game::endTurn() {
         activeCharacter = nullptr;
     }
 
+    movedThisTurn = false;
+    actedThisTurn = false;
     currentPlayerIndex = 1 - currentPlayerIndex;
     ++turnNumber;
 }

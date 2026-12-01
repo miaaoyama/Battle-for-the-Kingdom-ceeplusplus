@@ -19,6 +19,8 @@ private:
     int turnNumber;
     bool gameOver;
     Character* activeCharacter;
+    bool movedThisTurn;
+    bool actedThisTurn;
 
 public:
     Game();
@@ -30,6 +32,10 @@ public:
     void initialize();
     void beginTurn();
     void selectCharacter(int index);
+    bool hasMoved() const;
+    bool hasActed() const;
+    void markMoved();
+    void markActed();
     Character* getActiveCharacter();
     const Character* getActiveCharacter() const;
     void endTurn();
