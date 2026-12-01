@@ -1,10 +1,14 @@
 #ifndef TEST_STUB_CHARACTER_H
 #define TEST_STUB_CHARACTER_H
 
+#include "Inventory.h"
+#include "Position.h"
 #include <stdexcept>
 
 class Character {
 private:
+    Inventory inventory;
+    Position position{0, 0};
     int ownerId;
     bool alive;
     int beginTurnCalls = 0;
@@ -19,6 +23,22 @@ public:
         : ownerId(ownerId), alive(true) {}
 
     virtual ~Character() = default;
+
+    Position getPosition() const {
+        return position;
+    }
+
+    void setPosition(const Position& value) {
+        position = value;
+    }
+
+    Inventory& getInventory() {
+        return inventory;
+    }
+
+    const Inventory& getInventory() const {
+        return inventory;
+    }
 
     virtual int getOwnerId() const {
         return ownerId;

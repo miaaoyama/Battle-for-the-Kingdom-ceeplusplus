@@ -1037,6 +1037,322 @@ void testUnregisteredAttackTarget() {
     std::cout << "PASS: Unregistered attack target rejected\n";
 }
 
+
+void testUseInventoryItem() {
+    Game game;
+
+    game.getPlayer(0).addCharacter(
+        std::make_unique<Character>(1)
+    );
+    game.getPlayer(1).addCharacter(
+        std::make_unique<Character>(2)
+    );
+
+    Character* actor = game.getPlayer(0).getCharacter(0);
+
+    game.selectCharacter(0);
+    game.useActiveCharacterItem(0);
+
+    assert(actor->getInventory().getUseCalls() == 1);
+    assert(actor->getInventory().getLastIndex() == 0);
+    assert(actor->getEndTurnCalls() == 1);
+    assert(game.getTurnNumber() == 2);
+    assert(game.getActiveCharacter() == nullptr);
+
+    std::cout << "PASS: Item use completes turn\n";
+}
+
+void testInvalidItemAllowsRetry() {
+    Game game;
+
+    game.getPlayer(0).addCharacter(
+        std::make_unique<Character>(1)
+    );
+    game.getPlayer(1).addCharacter(
+        std::make_unique<Character>(2)
+    );
+
+    game.selectCharacter(0);
+    Character* actor = game.getActiveCharacter();
+
+    actor->getInventory().setUseAllowed(false);
+
+    bool rejected = false;
+
+    try {
+        game.useActiveCharacterItem(0);
+    } catch (const std::runtime_error&) {
+        rejected = true;
+    }
+
+    assert(rejected);
+    assert(!game.hasActed());
+    assert(game.getTurnNumber() == 1);
+    assert(actor->getInventory().getUseCalls() == 0);
+    assert(actor->getEndTurnCalls() == 0);
+
+    actor->getInventory().setUseAllowed(true);
+    game.useActiveCharacterItem(0);
+
+    assert(actor->getInventory().getUseCalls() == 1);
+    assert(game.getTurnNumber() == 2);
+
+    std::cout << "PASS: Invalid item use allows retry\n";
+}
+
+void testItemRequiresSelection() {
+    Game game;
+
+    bool rejected = false;
+
+    try {
+        game.useActiveCharacterItem(0);
+    } catch (const std::logic_error&) {
+        rejected = true;
+    }
+
+    assert(rejected);
+    assert(game.getTurnNumber() == 1);
+
+    std::cout << "PASS: Item use requires selection\n";
+}
+
+void testItemAfterMovement() {
+    Game game;
+
+    game.getPlayer(0).addCharacter(
+        std::make_unique<Character>(1)
+    );
+    game.getPlayer(1).addCharacter(
+        std::make_unique<Character>(2)
+    );
+
+    game.selectCharacter(0);
+    game.moveActiveCharacter(Position(1, 0));
+    game.useActiveCharacterItem(0);
+
+    assert(game.getBattlefield().getMovementCalls() == 1);
+    assert(game.getPlayer(0).getCharacter(0)
+               ->getInventory().getUseCalls() == 1);
+    assert(game.getTurnNumber() == 2);
+    assert(!game.hasMoved());
+
+    std::cout << "PASS: Item use after movement\n";
+}
+
+
+void testSuccessfulTransfer() {
+    Game game;
+
+    game.getPlayer(0).addCharacter(
+        std::make_unique<Character>(1)
+    );
+    game.getPlayer(0).addCharacter(
+        std::make_unique<Character>(1)
+    );
+    game.getPlayer(1).addCharacter(
+        std::make_unique<Character>(2)
+    );
+
+    Character* actor = game.getPlayer(0).getCharacter(0);
+    Character* recipient = game.getPlayer(0).getCharacter(1);
+
+    actor->setPosition(Position(0, 0));
+    recipient->setPosition(Position(0, 1));
+
+    game.selectCharacter(0);
+    game.transferActiveCharacterItem(0, *recipient);
+
+    assert(actor->getInventory().getTransferCalls() == 1);
+    assert(recipient->getInventory().getReceivedCalls() == 1);
+    assert(actor->getEndTurnCalls() == 1);
+    assert(game.getTurnNumber() == 2);
+    assert(game.getActiveCharacter() == nullptr);
+
+    std::cout << "PASS: Successful item transfer\n";
+}
+
+void testInvalidTransferAllowsRetry() {
+    Game game;
+
+    game.getPlayer(0).addCharacter(
+        std::make_unique<Character>(1)
+    );
+    game.getPlayer(0).addCharacter(
+        std::make_unique<Character>(1)
+    );
+
+    Character* actor = game.getPlayer(0).getCharacter(0);
+    Character* recipient = game.getPlayer(0).getCharacter(1);
+
+    recipient->setPosition(Position(0, 1));
+
+    game.selectCharacter(0);
+    actor->getInventory().setTransferAllowed(false);
+
+    bool rejected = false;
+
+    try {
+        game.transferActiveCharacterItem(0, *recipient);
+    } catch (const std::runtime_error&) {
+        rejected = true;
+    }
+
+    assert(rejected);
+    assert(game.getTurnNumber() == 1);
+    assert(!game.hasActed());
+    assert(actor->getEndTurnCalls() == 0);
+    assert(actor->getInventory().getTransferCalls() == 0);
+    assert(recipient->getInventory().getReceivedCalls() == 0);
+
+    actor->getInventory().setTransferAllowed(true);
+    game.transferActiveCharacterItem(0, *recipient);
+
+    assert(game.getTurnNumber() == 2);
+
+    std::cout << "PASS: Invalid transfer allows retry\n";
+}
+
+void testNonAdjacentTransferRejected() {
+    Game game;
+
+    game.getPlayer(0).addCharacter(
+        std::make_unique<Character>(1)
+    );
+    game.getPlayer(0).addCharacter(
+        std::make_unique<Character>(1)
+    );
+
+    Character* recipient = game.getPlayer(0).getCharacter(1);
+    recipient->setPosition(Position(3, 3));
+
+    game.selectCharacter(0);
+
+    bool rejected = false;
+
+    try {
+        game.transferActiveCharacterItem(0, *recipient);
+    } catch (const std::logic_error&) {
+        rejected = true;
+    }
+
+    assert(rejected);
+    assert(game.getTurnNumber() == 1);
+    assert(game.getActiveCharacter()
+               ->getInventory().getTransferCalls() == 0);
+
+    std::cout << "PASS: Non-adjacent transfer rejected\n";
+}
+
+void testEnemyTransferRejected() {
+    Game game;
+
+    game.getPlayer(0).addCharacter(
+        std::make_unique<Character>(1)
+    );
+    game.getPlayer(1).addCharacter(
+        std::make_unique<Character>(2)
+    );
+
+    Character* recipient = game.getPlayer(1).getCharacter(0);
+    recipient->setPosition(Position(0, 1));
+
+    game.selectCharacter(0);
+
+    bool rejected = false;
+
+    try {
+        game.transferActiveCharacterItem(0, *recipient);
+    } catch (const std::logic_error&) {
+        rejected = true;
+    }
+
+    assert(rejected);
+    assert(game.getTurnNumber() == 1);
+    assert(recipient->getInventory().getReceivedCalls() == 0);
+
+    std::cout << "PASS: Enemy transfer rejected\n";
+}
+
+void testSelfTransferRejected() {
+    Game game;
+
+    game.getPlayer(0).addCharacter(
+        std::make_unique<Character>(1)
+    );
+
+    game.selectCharacter(0);
+
+    bool rejected = false;
+
+    try {
+        game.transferActiveCharacterItem(
+            0, *game.getActiveCharacter()
+        );
+    } catch (const std::logic_error&) {
+        rejected = true;
+    }
+
+    assert(rejected);
+    assert(game.getTurnNumber() == 1);
+
+    std::cout << "PASS: Self transfer rejected\n";
+}
+
+void testEliminatedRecipientRejected() {
+    Game game;
+
+    game.getPlayer(0).addCharacter(
+        std::make_unique<Character>(1)
+    );
+    game.getPlayer(0).addCharacter(
+        std::make_unique<Character>(1)
+    );
+
+    Character* recipient = game.getPlayer(0).getCharacter(1);
+
+    recipient->setPosition(Position(0, 1));
+    recipient->eliminate();
+
+    game.selectCharacter(0);
+
+    bool rejected = false;
+
+    try {
+        game.transferActiveCharacterItem(0, *recipient);
+    } catch (const std::logic_error&) {
+        rejected = true;
+    }
+
+    assert(rejected);
+    assert(game.getTurnNumber() == 1);
+
+    std::cout << "PASS: Eliminated recipient rejected\n";
+}
+
+void testTransferRequiresSelection() {
+    Game game;
+
+    game.getPlayer(0).addCharacter(
+        std::make_unique<Character>(1)
+    );
+
+    bool rejected = false;
+
+    try {
+        game.transferActiveCharacterItem(
+            0, *game.getPlayer(0).getCharacter(0)
+        );
+    } catch (const std::logic_error&) {
+        rejected = true;
+    }
+
+    assert(rejected);
+    assert(game.getTurnNumber() == 1);
+
+    std::cout << "PASS: Transfer requires selection\n";
+}
+
 int main() {
     testGameConstruction();
     testPlayerAccess();
@@ -1085,6 +1401,17 @@ int main() {
     testAbilityElimination();
     testWinningAbility();
     testUnregisteredAttackTarget();
+    testUseInventoryItem();
+    testInvalidItemAllowsRetry();
+    testItemRequiresSelection();
+    testItemAfterMovement();
+    testSuccessfulTransfer();
+    testInvalidTransferAllowsRetry();
+    testNonAdjacentTransferRejected();
+    testEnemyTransferRejected();
+    testSelfTransferRejected();
+    testEliminatedRecipientRejected();
+    testTransferRequiresSelection();
 
     std::cout << "\nAll Game tests passed!\n";
 

@@ -2,6 +2,8 @@
 #include "Character.h"
 #include "Battlefield.h"
 #include "CombatSystem.h"
+#include "Inventory.h"
+#include "Position.h"
 
 #include <stdexcept>
 
@@ -193,6 +195,70 @@ void Game::useActiveSpecialAbility(
     if (target != nullptr && !target->isAlive()) {
         battlefield->removeCharacter(*target);
     }
+
+    markActed();
+    endTurn();
+}
+
+void Game::useActiveCharacterItem(std::size_t index) {
+    if (gameOver || activeCharacter == nullptr ||
+        !activeCharacter->isAlive() || actedThisTurn) {
+        throw std::logic_error("Item use is not available.");
+    }
+
+    activeCharacter->getInventory().useItem(
+        index, *activeCharacter
+    );
+
+    markActed();
+    endTurn();
+}
+
+void Game::transferActiveCharacterItem(
+    std::size_t index, Character& recipient
+) {
+    if (gameOver || activeCharacter == nullptr ||
+        !activeCharacter->isAlive() || actedThisTurn) {
+        throw std::logic_error("Item transfer is not available.");
+    }
+
+    bool registered = false;
+
+    for (const auto& member :
+         getCurrentPlayer().getCharacters()) {
+        if (member.get() == &recipient) {
+            registered = true;
+            break;
+        }
+    }
+
+    if (!registered || &recipient == activeCharacter ||
+        !recipient.isAlive() ||
+        recipient.getOwnerId() != activeCharacter->getOwnerId()) {
+        throw std::logic_error("Invalid item recipient.");
+    }
+
+    const Position from = activeCharacter->getPosition();
+    const Position to = recipient.getPosition();
+
+    int rowDifference = from.getRow() - to.getRow();
+    int columnDifference = from.getColumn() - to.getColumn();
+
+    if (rowDifference < 0) {
+        rowDifference = -rowDifference;
+    }
+
+    if (columnDifference < 0) {
+        columnDifference = -columnDifference;
+    }
+
+    if (rowDifference + columnDifference != 1) {
+        throw std::logic_error("Recipient must be adjacent.");
+    }
+
+    activeCharacter->getInventory().transferItem(
+        index, recipient.getInventory()
+    );
 
     markActed();
     endTurn();

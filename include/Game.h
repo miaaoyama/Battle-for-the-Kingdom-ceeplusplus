@@ -2,6 +2,7 @@
 #define GAME_H
 
 #include "Player.h"
+#include <cstddef>
 #include <memory>
 #include <string>
 
@@ -40,6 +41,10 @@ public:
     void markActed();
     void attackWithActiveCharacter(Character& target);
     void useActiveSpecialAbility(Character* target = nullptr);
+    void useActiveCharacterItem(std::size_t index);
+    void transferActiveCharacterItem(
+        std::size_t index, Character& recipient
+    );
     void defendWithActiveCharacter();
     void passTurn();
     Character* getActiveCharacter();
