@@ -65,7 +65,7 @@ void testTurnSwitching() {
     assert(game.getCurrentPlayerIndex() == 0);
     assert(game.getTurnNumber() == 3);
 
-    std::cout << "PASS: Turn switching\\n";
+    std::cout << "PASS: Turn switching\n";
 }
 
 int main() {
