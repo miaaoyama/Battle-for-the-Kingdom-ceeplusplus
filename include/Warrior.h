@@ -57,6 +57,7 @@ public:
 
     void takeDamage(int damage) override;
     void beginTurn() override;
+	void defend() override;
 
 private:
     // ========================================================================
