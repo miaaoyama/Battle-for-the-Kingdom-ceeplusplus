@@ -71,7 +71,7 @@ void Mage::useSpecialAbility(Battlefield& battlefield, Character* target) {
     if (target->getHealth() >= target->getMaxHealth()) {
         throw InvalidActionException("Target is already at maximum health.");
     }
-    if (position.distanceTo(target->getPosition()) > attackRange) {
+    if (position.distanceTo(target->getPosition()) > HEAL_RANGE) {
         throw InvalidActionException("Target is out of Mage healing range.");
     }
     if (target != this && !battlefield.hasLineOfSight(position, target->getPosition())) {

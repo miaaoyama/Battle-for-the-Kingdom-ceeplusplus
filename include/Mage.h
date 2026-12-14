@@ -62,8 +62,9 @@ private:
     static constexpr int MAGE_MOVEMENT = 2;
     static constexpr int MAGE_ATTACK_RANGE = 1;
 
-    static constexpr int INITIAL_HEALS = 3;
-    static constexpr int HEAL_AMOUNT = 30;
+    static constexpr int INITIAL_HEALS = 2;
+    static constexpr int HEAL_AMOUNT = 20;
+    static constexpr int HEAL_RANGE = 2;
 };
 
 #endif
