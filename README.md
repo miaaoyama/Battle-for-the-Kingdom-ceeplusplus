@@ -1,8 +1,8 @@
 # Battle for the Kingdom
 
 <p align="center">
-  <img src="docs/images/tutorial-screen.png" alt="Game tutorial" width="48%">
-  <img src="docs/images/gameplay-screen.png" alt="Gameplay" width="48%">
+  <img src="docs/tutorial-screen.png" alt="Game tutorial" width="48%">
+  <img src="docs/gameplay-screen.png" alt="Gameplay" width="48%">
 </p>
 
 **A two-player, turn-based tactical strategy game in C++17**
