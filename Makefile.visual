@@ -1,0 +1,12 @@
+# Run with: make -f Makefile.visual visual
+CXX ?= c++
+CXXFLAGS = -std=c++17 -Wall -Wextra -Werror -Iinclude
+GAME_SOURCES = $(filter-out src/main.cpp,$(wildcard src/*.cpp))
+RAYLIB_FLAGS = $(shell pkg-config --cflags --libs raylib)
+
+.PHONY: visual
+visual: build/battle-visual
+
+build/battle-visual: visual/GraphicalUI.cpp visual/assets/units.png $(GAME_SOURCES) $(wildcard include/*.h)
+	mkdir -p build
+	$(CXX) $(CXXFLAGS) visual/GraphicalUI.cpp $(GAME_SOURCES) $(RAYLIB_FLAGS) -o $@

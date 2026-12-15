@@ -1,0 +1,32 @@
+# Run from the repository root. This uses production source, NEVER tests/stubs.
+CXX ?= c++
+CXXFLAGS ?= -std=c++17 -Wall -Wextra -Werror
+REAL_SOURCES := $(filter-out src/main.cpp,$(wildcard src/*.cpp))
+REAL_HEADERS := $(wildcard include/*.h)
+
+.PHONY: full-test full-autoplay full-sanitize console-smoke
+
+build:
+	mkdir -p build
+
+build/full_game_test: tests/FullGameTest.cpp $(REAL_SOURCES) $(REAL_HEADERS) | build
+	$(CXX) $(CXXFLAGS) -Iinclude $(REAL_SOURCES) tests/FullGameTest.cpp -o $@
+
+full-test: build/full_game_test
+	./build/full_game_test
+
+full-autoplay: build/full_game_test
+	./build/full_game_test --autoplay
+
+full-sanitize: | build
+	$(CXX) $(CXXFLAGS) -g -fsanitize=address,undefined -fno-omit-frame-pointer \
+		-Iinclude $(REAL_SOURCES) tests/FullGameTest.cpp -o build/full_game_sanitized
+	./build/full_game_sanitized
+	./build/full_game_sanitized --autoplay
+
+console-smoke: | build
+	$(CXX) $(CXXFLAGS) -Iinclude src/*.cpp -o build/battle-console
+	printf '1\nq\n' | ./build/battle-console > build/console_smoke.log
+	grep -q 'BATTLE FOR THE KINGDOM' build/console_smoke.log
+	grep -q 'Turn 1' build/console_smoke.log
+	@echo 'PASS: Real console application launches a new game and accepts exit'
