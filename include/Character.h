@@ -94,7 +94,7 @@ public:
     // ========================================================================
     virtual void takeDamage(int damage);
     void heal(int amount);
-    void defend();
+    virtual void defend();
 
     virtual void beginTurn();
     virtual void endTurn();

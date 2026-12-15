@@ -122,7 +122,7 @@ void Character::takeDamage(int damage) {
 
     int finalDamage = damage;
     if (defending) {
-        finalDamage = std::max(1, damage / 2);
+        finalDamage = (damage * 3) / 4;
         // Defend expires immediately after receiving a successful enemy attack
         defending = false;
     }

@@ -50,6 +50,8 @@ void Mage::setHealsRemaining(int heals) {
 // ============================================================================
 
 void Mage::useSpecialAbility(Battlefield& battlefield, Character* target) {
+	(void)battlefield; // Suppress unused parameter warning
+
     // 1. Validate Mage state, target pointer, and remaining charges
     if (!isAlive()) {
         throw InvalidActionException("Defeated Mage cannot cast Heal.");
@@ -71,11 +73,8 @@ void Mage::useSpecialAbility(Battlefield& battlefield, Character* target) {
     if (target->getHealth() >= target->getMaxHealth()) {
         throw InvalidActionException("Target is already at maximum health.");
     }
-    if (position.distanceTo(target->getPosition()) > attackRange) {
+    if (position.distanceTo(target->getPosition()) > HEAL_RANGE) {
         throw InvalidActionException("Target is out of Mage healing range.");
-    }
-    if (target != this && !battlefield.hasLineOfSight(position, target->getPosition())) {
-        throw InvalidActionException("No line of sight to heal target.");
     }
 
     // 3. Apply healing and consume one charge

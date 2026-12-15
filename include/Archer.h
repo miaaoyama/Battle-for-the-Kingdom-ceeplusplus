@@ -67,7 +67,7 @@ private:
     static constexpr int ARCHER_ATTACK_RANGE = 3;
 
 
-    static constexpr int POWER_SHOT_COOLDOWN_CYCLES = 2;
+    static constexpr int POWER_SHOT_COOLDOWN_CYCLES = 3;
     static constexpr int POWER_SHOT_DAMAGE = 35;
 };
 

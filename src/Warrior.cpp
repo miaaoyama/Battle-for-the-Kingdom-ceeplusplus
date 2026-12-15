@@ -1,7 +1,6 @@
 #include "Warrior.h"
 #include "Battlefield.h"
 #include "Exceptions.h"
-#include <algorithm>
 
 /*
  * ============================================================================
@@ -63,6 +62,9 @@ void Warrior::useSpecialAbility(Battlefield& battlefield, Character* target) {
     if (shieldActive) {
         throw InvalidActionException("Warrior Shield is already active.");
     }
+    if (isDefending()) {
+        throw InvalidActionException("Cannot activate Warrior Shield while Defending.");
+    }
 
     shieldActive = true;
 }
@@ -74,7 +76,7 @@ void Warrior::takeDamage(int damage) {
 
     int mitigatedDamage = damage;
     if (shieldActive) {
-        mitigatedDamage = std::max(1, damage / 2);
+        mitigatedDamage = damage / 2;
         // Shield expires immediately after receiving a successful enemy attack
         shieldActive = false;
     }
@@ -86,4 +88,10 @@ void Warrior::beginTurn() {
     Character::beginTurn();
     // Shield expires at the start of this Warrior's next selected turn
     shieldActive = false;
+}
+void Warrior::defend() {
+    if (shieldActive) {
+        throw InvalidActionException("Cannot Defend while Warrior Shield is active.");
+    }
+    Character::defend();
 }
